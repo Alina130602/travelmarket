@@ -1,0 +1,7 @@
+node_modules/
+
+# Локальные картинки для mock-data seed (структура папок в репозитории)
+/mock-data/seed-images/**/*
+!/mock-data/seed-images/**/
+!/mock-data/seed-images/**/.gitkeep
+!/mock-data/seed-images/README.md

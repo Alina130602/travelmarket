@@ -1,0 +1,134 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id        String  @id @default(uuid())
+  email     String  @unique
+  password  String
+  fullName  String
+  avatarUrl String? @map("avatar_url")
+  role      Role    @default(USER) // admin или customer
+
+  // Связи:
+  // Один пользователь может иметь много бронирований
+  bookings Booking[]
+  // Один пользователь может оставить много отзывов
+  reviews  Review[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Provider {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  logoUrl     String? @map("logo_url")
+
+  // Связи:
+  // Один оператор может предлагать много туров
+  tours Tour[]
+
+  @@map("providers")
+}
+
+model Category {
+  id    String @id @default(uuid())
+  title String @unique
+
+  // Связи:
+  // В одной категории может быть много туров
+  tours Tour[]
+
+  @@map("categories")
+}
+
+model Tour {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  price       Decimal  @db.Decimal(10, 2)
+  location    String
+  mainImage   String   @map("main_image")
+  images      String[] // Массив строк для доп. фото (Postgres поддерживает нативно)
+  startDate   DateTime @map("start_date")
+  endDate     DateTime @map("end_date")
+
+  // Внешние ключи
+  categoryId String @map("category_id")
+  providerId String @map("provider_id")
+
+  // Связи:
+  // Тур принадлежит одной категории
+  category Category @relation(fields: [categoryId], references: [id])
+  // Тур принадлежит одному туроператору
+  provider Provider @relation(fields: [providerId], references: [id])
+
+  // У одного тура может быть много бронирований и отзывов
+  bookings Booking[]
+  reviews  Review[]
+
+  @@map("tours")
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Booking {
+  id        String        @id @default(uuid())
+  status    BookingStatus @default(PENDING) // в ожидании, принята или отклонена
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  // Внешние ключи
+  userId String @map("user_id")
+  tourId String @map("tour_id")
+
+  // Связи:
+  // Бронирование закреплено за одним пользователем
+  user User @relation(fields: [userId], references: [id])
+  // Бронирование относится к конкретному туру
+  tour Tour @relation(fields: [tourId], references: [id])
+
+  @@map("bookings")
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Внешние ключи
+  userId String @map("user_id")
+  tourId String @map("tour_id")
+
+  // Связи:
+  // Отзыв пишет один конкретный юзер
+  user User @relation(fields: [userId], references: [id])
+  // Отзыв относится к одному конкретному туру
+  tour Tour @relation(fields: [tourId], references: [id])
+
+  @@map("reviews")
+}
